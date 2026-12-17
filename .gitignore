@@ -1,0 +1,7 @@
+node_modules/
+dist/
+client/dist/
+.tools/
+.host-key.local
+server/uploads/*
+!server/uploads/.gitkeep

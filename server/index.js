@@ -112,7 +112,7 @@ function armBeat() {
     beatTimer = null;
     const result = finishBeat(game);
     if (result.ok) push();
-  }, 2400);
+  }, 5000);
 }
 
 function clearBeat() {

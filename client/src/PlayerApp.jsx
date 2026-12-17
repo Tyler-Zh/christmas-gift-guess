@@ -9,7 +9,6 @@ export default function PlayerApp() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [playerId, setPlayerId] = useState(() => localStorage.getItem(ID_KEY) || '');
   const [error, setError] = useState('');
-  const [localGuess, setLocalGuess] = useState('');
   const [busy, setBusy] = useState(false);
   const { state, connected, emit } = useChannel({ token });
 
@@ -34,10 +33,7 @@ export default function PlayerApp() {
   }, [token, connected]);
 
   useEffect(() => {
-    if (state?.beat === 'pick') {
-      setLocalGuess('');
-      setBusy(false);
-    }
+    if (state?.beat === 'pick') setBusy(false);
   }, [state?.beat, state?.turnIndex]);
 
   async function claim(id) {
@@ -69,14 +65,12 @@ export default function PlayerApp() {
     }
   }
 
-  async function guess(guessedPlayerId, name) {
+  async function guess(guessedPlayerId) {
     setBusy(true);
-    setLocalGuess(name);
     setError('');
     const result = await emit('player:guess', { guessedPlayerId, token });
     if (!result.ok) {
       setError(result.error);
-      setLocalGuess('');
       setBusy(false);
     }
   }
@@ -104,7 +98,6 @@ export default function PlayerApp() {
           state={state}
           me={me}
           busy={busy}
-          localGuess={localGuess}
           onPick={pick}
           onGuess={guess}
         />
@@ -163,7 +156,7 @@ function Lobby({ state, me, onDraw }) {
   );
 }
 
-function Play({ state, me, busy, localGuess, onPick, onGuess }) {
+function Play({ state, me, busy, onPick, onGuess }) {
   const mine = me.id === state.currentPlayerId;
   const current = state.players.find((player) => player.id === state.currentPlayerId);
   const hero = heroGift(state);
@@ -182,9 +175,13 @@ function Play({ state, me, busy, localGuess, onPick, onGuess }) {
         ))}
       </ol>
       <p className="turn" aria-live="polite">
-        {mine ? 'Your turn' : `${current?.name || 'Someone'} is up`}
+        {mine ? 'Your turn' : `${current?.name || 'Someone'}'s turn`}
         {state.beat === 'pick' && (mine ? ' — pick a number' : ' — choosing a number')}
-        {state.beat === 'guess' && (mine ? ' — who is it from?' : ' — guessing')}
+        {state.beat === 'guess' && (
+          mine
+            ? ` — gift ${hero?.number ?? ''} is open. Who is it from?`
+            : ` — opened gift ${hero?.number ?? ''} and is guessing`
+        )}
       </p>
       {hero?.photoUrl && (
         <figure className="hero">
@@ -202,7 +199,7 @@ function Play({ state, me, busy, localGuess, onPick, onGuess }) {
                 type="button"
                 className="name"
                 disabled={busy}
-                onClick={() => onGuess(player.id, player.name)}
+                onClick={() => onGuess(player.id)}
               >
                 {player.name}
               </button>
@@ -231,7 +228,7 @@ function Play({ state, me, busy, localGuess, onPick, onGuess }) {
         ))}
       </div>
       {(state.beat === 'mark' || state.beat === 'skip') && state.lastResult && (
-        <Flash result={state.lastResult} gift={hero} mine={mine} localGuess={localGuess} />
+        <Flash result={state.lastResult} gift={hero} />
       )}
     </>
   );
@@ -246,7 +243,7 @@ function heroGift(state) {
   return state.gifts.find((gift) => gift.openerId === state.lastResult.playerId) || null;
 }
 
-function Flash({ result, gift, mine, localGuess }) {
+function Flash({ result, gift }) {
   const title = {
     right: 'Right',
     wrong: 'Wrong',
@@ -256,8 +253,8 @@ function Flash({ result, gift, mine, localGuess }) {
   let detail = result.playerName;
   if (result.outcome === 'skip') detail = `${result.playerName} skips the guess`;
   if (result.outcome === 'none') detail = `${result.playerName}'s turn was skipped`;
-  if ((result.outcome === 'right' || result.outcome === 'wrong') && mine && localGuess) {
-    detail = `You guessed ${localGuess}`;
+  if ((result.outcome === 'right' || result.outcome === 'wrong') && result.guessedName) {
+    detail = `${result.playerName} guessed ${result.guessedName}`;
   }
   return (
     <div className={`flash ${result.outcome || 'none'}`} role="status">

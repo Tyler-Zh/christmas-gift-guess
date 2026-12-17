@@ -272,27 +272,23 @@ function viewState(game, asHost) {
       .slice()
       .sort((a, b) => a.number - b.number)
       .map((gift) => giftView(game, gift, showGivers, asHost)),
-    lastResult: presentLastResult(game, showGivers),
+    lastResult: presentLastResult(game),
     scoreboard: scoreRows(game),
     startBlock: game.phase === 'setup' || game.phase === 'lobby' ? startBlockReason(game) : null,
     missing: game.players.filter((player) => !player.joined).map((player) => player.name),
   };
 }
 
-function presentLastResult(game, showGuess) {
+function presentLastResult(game) {
   if (!game.lastResult) return null;
-  const result = {
+  const guessedPlayerId = game.lastResult.guessedPlayerId;
+  return {
     outcome: game.lastResult.outcome,
     playerId: game.lastResult.playerId,
     playerName: nameOf(game, game.lastResult.playerId),
+    guessedPlayerId,
+    guessedName: guessedPlayerId ? nameOf(game, guessedPlayerId) : null,
   };
-  if (showGuess) {
-    result.guessedPlayerId = game.lastResult.guessedPlayerId;
-    result.guessedName = game.lastResult.guessedPlayerId
-      ? nameOf(game, game.lastResult.guessedPlayerId)
-      : null;
-  }
-  return result;
 }
 
 function giftView(game, gift, showGivers, asHost) {

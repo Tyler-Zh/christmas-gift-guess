@@ -116,7 +116,11 @@ test('a player guess is right or wrong without the giver in the public result', 
   assert.equal(missed.outcome, 'wrong');
   const marked = publicView(game);
   assert.equal(marked.lastResult.outcome, 'wrong');
-  assert.equal('guessedPlayerId' in marked.lastResult, false);
+  assert.equal(marked.lastResult.guessedPlayerId, wrongId);
+  assert.equal(
+    marked.lastResult.guessedName,
+    game.players.find((player) => player.id === wrongId).name,
+  );
   assert.equal(hostView(game).lastResult.guessedPlayerId, wrongId);
   assert.equal(marked.gifts.find((item) => item.id === gift.id).giverName, undefined);
   assert.equal(finishBeat(game).ok, true);
